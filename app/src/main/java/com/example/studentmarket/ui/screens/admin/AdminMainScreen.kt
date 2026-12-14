@@ -27,7 +27,7 @@ private data class AccountChange(val user: User, val field: String, val value: S
 
 @Composable
 fun AdminMainScreen(currentUser: User, productViewModel: ProductViewModel,
-                    onLogout: () -> Unit, adminViewModel: AdminViewModel = viewModel()) {
+                    onLogout: () -> Unit, adminViewModel: AdminViewModel = viewModel(), onReports: () -> Unit = {}) {
     val state by adminViewModel.state.collectAsState()
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var search by rememberSaveable { mutableStateOf("") }
@@ -96,6 +96,7 @@ fun AdminMainScreen(currentUser: User, productViewModel: ProductViewModel,
                                     item { AdminShortcut("Quản lý sản phẩm", "Kiểm duyệt và bài đăng", Icons.Default.Inventory) { tab = 2 } }
                                     item { AdminShortcut("Quản lý danh mục", "Thêm, sửa, xóa danh mục", Icons.Default.Category) { tab = 3 } }
                                     item { AdminShortcut("Theo dõi giao dịch", "Theo dõi hoạt động mua bán", Icons.Default.ShoppingBag) { tab = 4 } }
+                                    item { AdminShortcut("Quản lý báo cáo", "Kiểm tra và xử lý vi phạm", Icons.Default.Flag, onReports) }
                                 }
                             } else {
                                 OutlinedTextField(value = search, onValueChange = { search = it }, singleLine = true,

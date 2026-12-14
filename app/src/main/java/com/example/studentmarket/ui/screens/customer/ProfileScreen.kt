@@ -33,7 +33,8 @@ fun ProfileScreen(
     onUserUpdated: () -> Unit,
     onLogout: () -> Unit,
     onMyPosts: () -> Unit = {},
-    onNotices: () -> Unit = {}
+    onNotices: () -> Unit = {},
+    onReports: () -> Unit = {}
 ) {
     val myProducts by productViewModel.myProducts.collectAsState()
     val favoriteIds by productViewModel.favoriteIds.collectAsState()
@@ -286,6 +287,12 @@ fun ProfileScreen(
                 Icon(Icons.Default.Notifications, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text("Thông báo của tôi")
+            }
+
+            OutlinedButton(onClick = onReports, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Default.Flag, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text("Báo cáo của tôi")
             }
 
             // 2. Card Thông tin cá nhân

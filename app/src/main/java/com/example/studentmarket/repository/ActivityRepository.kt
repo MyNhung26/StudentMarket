@@ -21,7 +21,7 @@ class ActivityRepository {
         checkRole("admin")
         return db.collection("transactions").get(Source.SERVER).await().documents
             .mapNotNull { it.toObject(Transaction::class.java)?.copy(transactionId = it.id) }
-            .sortedByDescending { it.createdAt?.seconds ?: 0L }
+            .sortedByDescending { it.createdAt }
     }
     suspend fun notices(): List<NotificationItem> {
         val uid = checkRole("customer")

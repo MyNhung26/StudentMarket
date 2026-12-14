@@ -35,3 +35,5 @@ keystore.properties
 # Temporary files
 *.log
 *.bak
+
+/gradle/gradle-daemon-jvm.properties

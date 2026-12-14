@@ -1,6 +1,5 @@
 package com.example.studentmarket.ui.screens.customer
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -25,6 +24,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.studentmarket.model.Product
 import com.example.studentmarket.ui.components.ProductCard
 import com.example.studentmarket.viewmodel.ProductViewModel
 
@@ -42,7 +42,10 @@ fun HomeScreen(
     currentUserId: String,
     productViewModel: ProductViewModel,
     onProductClick: (String) -> Unit,
-    onNotices: () -> Unit = {}
+    onNotices: () -> Unit = {},
+    cartCount: Int = 0,
+    onCartClick: () -> Unit = {},
+    onAddToCartClick: (Product) -> Unit = {}
 ) {
     var unread by remember(currentUserId) { mutableStateOf(0) }
     val noticesRepo = remember { com.example.studentmarket.repository.ActivityRepository() }
@@ -96,7 +99,7 @@ fun HomeScreen(
             .fillMaxSize()
             .background(Color(0xFFF4F8FC)) // Nền xám xanh pastel siêu dịu
     ) {
-        // PHẦN 1: HEADER + THANH TÌM KIẾM + LƯỚI 10 ICON + BANNER + BENTO GRID
+        // PHẦN 1: HEADER + THANH TÌM KIẾM + LƯỚI ICON + BANNER + BỘ LỌC
         item(span = { GridItemSpan(2) }) {
             Column(
                 modifier = Modifier
@@ -112,7 +115,7 @@ fun HomeScreen(
                     )
                     .padding(horizontal = 14.dp, vertical = 12.dp)
             ) {
-                // 1. Top Header: Tên app + 3 cam kết
+                // 1. Top Header: Tên app + Giỏ hàng + Thông báo
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -132,11 +135,43 @@ fun HomeScreen(
                     }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
+                        // Nút Giỏ hàng kèm số lượng sản phẩm
+                        IconButton(onClick = onCartClick) {
+                            BadgedBox(
+                                badge = {
+                                    if (cartCount > 0) {
+                                        Badge {
+                                            Text(if (cartCount > 99) "99+" else cartCount.toString())
+                                        }
+                                    }
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.ShoppingCart,
+                                    contentDescription = "Giỏ hàng",
+                                    tint = Color(0xFF1565C0)
+                                )
+                            }
+                        }
+
+                        // Nút Thông báo
                         IconButton(onClick = onNotices) {
-                            BadgedBox(badge = { if (unread > 0) Badge { Text(if (unread > 99) "99+" else unread.toString()) } }) {
-                                Icon(Icons.Default.Notifications, "Thông báo", tint = Color(0xFF1565C0))
+                            BadgedBox(
+                                badge = {
+                                    if (unread > 0) {
+                                        Badge {
+                                            Text(if (unread > 99) "99+" else unread.toString())
+                                        }
+                                    }
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Notifications,
+                                    contentDescription = "Thông báo",
+                                    tint = Color(0xFF1565C0)
+                                )
                             }
                         }
                     }
@@ -144,7 +179,7 @@ fun HomeScreen(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                // 2. Thanh tìm kiếm viền đậm bo tròn giống ảnh mẫu
+                // 2. Thanh tìm kiếm viền đậm bo tròn
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { productViewModel.updateSearchQuery(it) },
@@ -174,7 +209,7 @@ fun HomeScreen(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                // 3. Khung trắng bo góc chứa lưới 10 danh mục nhanh (2 hàng x 5 cột)
+                // 3. Khung trắng bo góc chứa lưới danh mục nhanh
                 Card(
                     shape = RoundedCornerShape(18.dp),
                     colors = CardDefaults.cardColors(containerColor = Color.White),
@@ -190,19 +225,36 @@ fun HomeScreen(
                                 rowItems.forEach { item ->
                                     val selected = selectedCategoryId == item.categoryKeyword
                                     Column(
-                                        modifier = Modifier.weight(1f)
+                                        modifier = Modifier
+                                            .weight(1f)
                                             .clip(RoundedCornerShape(12.dp))
                                             .background(if (selected) Color(0xFFE3F2FD) else Color.Transparent)
                                             .clickable { productViewModel.selectCategory(item.categoryKeyword) }
                                             .padding(6.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally
                                     ) {
-                                        Surface(shape = CircleShape, color = if (selected) Color(0xFF1565C0) else item.bgColor, modifier = Modifier.size(38.dp)) {
-                                            Icon(item.icon, contentDescription = null, tint = if (selected) Color.White else item.iconTint, modifier = Modifier.padding(8.dp))
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = if (selected) Color(0xFF1565C0) else item.bgColor,
+                                            modifier = Modifier.size(38.dp)
+                                        ) {
+                                            Icon(
+                                                item.icon,
+                                                contentDescription = null,
+                                                tint = if (selected) Color.White else item.iconTint,
+                                                modifier = Modifier.padding(8.dp)
+                                            )
                                         }
                                         Spacer(Modifier.height(4.dp))
-                                        Text(item.title, fontSize = 11.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                            color = Color(0xFF1E293B), textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                                        Text(
+                                            item.title,
+                                            fontSize = 11.sp,
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                            color = Color(0xFF1E293B),
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 3,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
                                     }
                                 }
                                 repeat(3 - rowItems.size) { Spacer(Modifier.weight(1f)) }
@@ -213,7 +265,7 @@ fun HomeScreen(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                // 4. Banner ngang khu vực giao dịch sinh viên (giống banner tối màu trong ảnh)
+                // 4. Banner ngang khu vực giao dịch sinh viên
                 Card(
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
@@ -248,18 +300,17 @@ fun HomeScreen(
                                 fontSize = 14.sp
                             )
                             Text(
-                                text = "Xem hàng trực tiếp • Thanh toán tiền mặt",
+                                text = "Xem hàng trực tiếp • Tiền mặt, QR & Quẹt thẻ",
                                 color = Color(0xFFCBD5E1),
                                 fontSize = 11.sp
                             )
                         }
-
                     }
                 }
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                // 6. Tiêu đề "— SẢN PHẨM ĐANG BÁN —" & Thanh lọc 4 cột giống ảnh mẫu
+                // 5. Tiêu đề "— SẢN PHẨM ĐANG BÁN —"
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.Center,
@@ -289,7 +340,7 @@ fun HomeScreen(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                // Thanh 4 tab lọc ngang
+                // 6. Thanh 4 tab lọc ngang
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -318,11 +369,21 @@ fun HomeScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.clickable { showPriceMenu = true }
                         ) {
-                            Text(if (minPrice != null || maxPrice != null) "Đã lọc giá" else "Giá", fontSize = 13.sp, color = Color(0xFF334155), fontWeight = FontWeight.Medium)
+                            Text(
+                                text = if (minPrice != null || maxPrice != null) "Đã lọc giá" else "Giá",
+                                fontSize = 13.sp,
+                                color = Color(0xFF334155),
+                                fontWeight = FontWeight.Medium
+                            )
                             Icon(Icons.Default.UnfoldMore, contentDescription = null, modifier = Modifier.size(16.dp), tint = Color.Gray)
                         }
                         DropdownMenu(expanded = showPriceMenu, onDismissRequest = { showPriceMenu = false }) {
-                            listOf(Triple("Mọi mức giá", null, null), Triple("Dưới 100.000đ", null, 99999.0), Triple("100.000–500.000đ", 100000.0, 500000.0), Triple("Trên 500.000đ", 500001.0, null)).forEach { (label, low, high) ->
+                            listOf(
+                                Triple("Mọi mức giá", null, null),
+                                Triple("Dưới 100.000đ", null, 99999.0),
+                                Triple("100.000–500.000đ", 100000.0, 500000.0),
+                                Triple("Trên 500.000đ", 500001.0, null)
+                            ).forEach { (label, low, high) ->
                                 DropdownMenuItem(text = { Text(label) }, onClick = { minPrice = low; maxPrice = high; showPriceMenu = false })
                             }
                             DropdownMenuItem(
@@ -415,6 +476,9 @@ fun HomeScreen(
                         product = product,
                         isFavorite = favoriteIds.contains(product.productId),
                         onFavoriteClick = { productViewModel.toggleFavorite(currentUserId, product.productId) },
+                        onAddToCartClick = if (product.sellerId != currentUserId) {
+                            { onAddToCartClick(product) }
+                        } else null,
                         onClick = { onProductClick(product.productId) }
                     )
                 }
